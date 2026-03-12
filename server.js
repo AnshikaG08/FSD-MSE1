@@ -12,9 +12,15 @@ mongoose.connect(process.env.MONGO_URI)
 .then(()=> console.log("MongoDB Connected"))
 .catch(err => console.log(err));
 
+/* ---------------- ROOT ROUTE ---------------- */
+
+app.get("/", (req,res)=>{
+ res.send("Library Management API Running 🚀");
+});
+
 /* ---------------- ADD BOOK ---------------- */
 
-app.post("/books", async (req,res)=>{
+app.post("/books", async (req,res,next)=>{
  try{
 
   const book = await Book.create(req.body);
@@ -23,13 +29,13 @@ app.post("/books", async (req,res)=>{
 
  }
  catch(err){
-  res.status(400).json({error:err.message});
+  next(err);
  }
 });
 
 /* ---------------- GET ALL BOOKS ---------------- */
 
-app.get("/books", async (req,res)=>{
+app.get("/books", async (req,res,next)=>{
  try{
 
   const books = await Book.find();
@@ -38,13 +44,13 @@ app.get("/books", async (req,res)=>{
 
  }
  catch(err){
-  res.status(500).json({error:err.message});
+  next(err);
  }
 });
 
 /* ---------------- SEARCH BOOK ---------------- */
 
-app.get("/books/search", async (req,res)=>{
+app.get("/books/search", async (req,res,next)=>{
  try{
 
   const title = req.query.title;
@@ -57,12 +63,13 @@ app.get("/books/search", async (req,res)=>{
 
  }
  catch(err){
-  res.status(500).json({error:err.message});
+  next(err);
  }
 });
+
 /* ---------------- GET BOOK BY ID ---------------- */
 
-app.get("/books/:id", async (req,res)=>{
+app.get("/books/:id", async (req,res,next)=>{
  try{
 
   const book = await Book.findById(req.params.id);
@@ -75,13 +82,13 @@ app.get("/books/:id", async (req,res)=>{
 
  }
  catch(err){
-  res.status(500).json({error:err.message});
+  next(err);
  }
 });
 
 /* ---------------- UPDATE BOOK ---------------- */
 
-app.put("/books/:id", async (req,res)=>{
+app.put("/books/:id", async (req,res,next)=>{
  try{
 
   const book = await Book.findByIdAndUpdate(
@@ -98,13 +105,13 @@ app.put("/books/:id", async (req,res)=>{
 
  }
  catch(err){
-  res.status(500).json({error:err.message});
+  next(err);
  }
 });
 
 /* ---------------- DELETE BOOK ---------------- */
 
-app.delete("/books/:id", async (req,res)=>{
+app.delete("/books/:id", async (req,res,next)=>{
  try{
 
   const book = await Book.findByIdAndDelete(req.params.id);
@@ -117,12 +124,27 @@ app.delete("/books/:id", async (req,res)=>{
 
  }
  catch(err){
-  res.status(500).json({error:err.message});
+  next(err);
  }
 });
 
+/* ---------------- GLOBAL ERROR MIDDLEWARE ---------------- */
 
+app.use((err,req,res,next)=>{
 
-app.listen(process.env.PORT, ()=>{
- console.log("Server running on port 5000");
+ console.error(err);
+
+ res.status(err.status || 500).json({
+  success:false,
+  message: err.message || "Internal Server Error"
+ });
+
+});
+
+/* ---------------- SERVER ---------------- */
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, ()=>{
+ console.log(`Server running on port ${PORT}`);
 });
